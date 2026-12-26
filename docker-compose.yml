@@ -1,16 +1,32 @@
 services:
-  backend:
-    build: ./backend
+  app:
+    build: .
+    ports:
+      - "${PORT:-3000}:8080"
     environment:
+      DATABASE_URL: postgresql://linked:linked@db:5432/linked
       # Wikimedia asks for contact details here. Set your own if you deploy this publicly.
       WIKI_USER_AGENT: ${WIKI_USER_AGENT:-LinkedGame/1.0 (https://github.com/SMOO1/linked)}
-    restart: unless-stopped
-
-  frontend:
-    build: ./frontend
-    ports:
-      - "${PORT:-3000}:80"
     depends_on:
-      backend:
+      db:
         condition: service_healthy
     restart: unless-stopped
+
+  # Only reachable from the app, so a fixed password is fine here.
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: linked
+      POSTGRES_PASSWORD: linked
+      POSTGRES_DB: linked
+    volumes:
+      - results:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U linked"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  results:

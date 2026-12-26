@@ -1,18 +1,23 @@
-import type { Challenge } from './api'
+import type { Challenge, Move } from './api'
 
 export interface Game extends Challenge {
+  /** The puzzle number, or null for a practice game. */
+  daily: number | null
   status: 'playing' | 'won' | 'gaveUp'
   /** Every page seen, in order, including ones returned to. Each entry after the first cost a click. */
   path: string[]
   /** Pages "Go back" can return to. The last entry is the current page. */
   stack: string[]
+  /** What was clicked at each step. The server replays these to check a daily result. */
+  moves: Move[]
   startedAt: number
   endedAt: number | null
 }
 
 export type Action =
-  | { type: 'start'; challenge: Challenge; now: number }
-  | { type: 'visit'; title: string; now: number }
+  | { type: 'start'; challenge: Challenge; daily: number | null; now: number }
+  | { type: 'resume'; game: Game }
+  | { type: 'visit'; link: string; title: string; now: number }
   | { type: 'back' }
   | { type: 'giveUp'; now: number }
   | { type: 'leave' }
@@ -26,13 +31,16 @@ export function reduce(game: Game | null, action: Action): Game | null {
     return {
       start,
       target,
+      daily: action.daily,
       status: 'playing',
       path: [start.title],
       stack: [start.title],
+      moves: [],
       startedAt: action.now,
       endedAt: null,
     }
   }
+  if (action.type === 'resume') return action.game
   if (action.type === 'leave') return null
   if (!game || game.status !== 'playing') return game
 
@@ -45,6 +53,7 @@ export function reduce(game: Game | null, action: Action): Game | null {
         ...game,
         path: [...game.path, action.title],
         stack: [...game.stack, action.title],
+        moves: [...game.moves, action.link],
         status: won ? 'won' : 'playing',
         endedAt: won ? action.now : null,
       }
@@ -52,7 +61,7 @@ export function reduce(game: Game | null, action: Action): Game | null {
     case 'back': {
       if (game.stack.length < 2) return game
       const stack = game.stack.slice(0, -1)
-      return { ...game, stack, path: [...game.path, stack[stack.length - 1]] }
+      return { ...game, stack, path: [...game.path, stack[stack.length - 1]], moves: [...game.moves, null] }
     }
     case 'giveUp':
       return { ...game, status: 'gaveUp', endedAt: action.now }
@@ -92,8 +101,16 @@ function write(storage: () => Storage, key: string, value: unknown) {
 const session = () => window.sessionStorage
 const local = () => window.localStorage
 
-export const loadGame = () => read<Game>(session, 'linked:game')
-export const saveGame = (game: Game | null) => write(session, 'linked:game', game)
+export const loadGame = () => read<Game>(session, 'linked:game:2')
+export function saveGame(game: Game | null) {
+  write(session, 'linked:game:2', game)
+  // The daily puzzle is one attempt, so it also has to survive closing the tab.
+  if (game?.daily) write(local, 'linked:daily', game)
+}
+export function loadDaily(number: number) {
+  const game = read<Game>(local, 'linked:daily')
+  return game?.daily === number ? game : null
+}
 
 const bestKey = (c: Challenge) => `linked:best:${JSON.stringify([c.start.title, c.target.title])}`
 export const loadBest = (c: Challenge) => read<number>(local, bestKey(c))

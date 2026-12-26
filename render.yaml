@@ -1,0 +1,14 @@
+# Render Blueprint. See "Put it online" in README.md.
+services:
+  - type: web
+    name: linked
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /actuator/health
+    envVars:
+      # Render asks for both of these when you create the Blueprint.
+      - key: DATABASE_URL
+        sync: false
+      - key: WIKI_USER_AGENT
+        sync: false

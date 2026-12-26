@@ -1,3 +1,12 @@
+server:
+  port: ${PORT:8080}
+  # Hosts end HTTPS at a proxy in front of us. This reads the visitor's real address and scheme.
+  forward-headers-strategy: framework
+  compression:
+    enabled: true
+    min-response-size: 1KB
+    mime-types: application/json,text/html,text/css,text/javascript,application/javascript,image/svg+xml
+
 spring:
   application:
     name: linked
@@ -7,9 +16,26 @@ spring:
   cache:
     cache-names: articles,topics,searches,routes
     caffeine:
-      spec: maximumSize=200,expireAfterWrite=6h
+      # Soft values let the JVM drop articles when a small server runs low on memory.
+      spec: maximumSize=200,expireAfterWrite=6h,softValues
+
+management:
+  health:
+    # Frequent health checks shouldn't keep a scale-to-zero database awake.
+    db:
+      enabled: false
 
 wiki:
   api-url: ${WIKI_API_URL:https://en.wikipedia.org/w/api.php}
   # Wikimedia asks every client to identify itself with a way to get in touch.
   user-agent: ${WIKI_USER_AGENT:LinkedGame/1.0 (https://github.com/SMOO1/linked)}
+
+daily:
+  # Everyone gets a new puzzle at midnight in this time zone.
+  time-zone: ${DAILY_TIME_ZONE:America/Toronto}
+  # The day of puzzle #1. Changing it renumbers every puzzle.
+  first-day: 2026-12-26
+
+database:
+  # postgresql://user:password@host/name, the format hosts give you.
+  url: ${DATABASE_URL:}

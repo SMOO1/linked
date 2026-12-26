@@ -6,9 +6,10 @@ const play = (...actions: Action[]) =>
   actions.reduce<Game | null>(reduce, reduce(null, {
     type: 'start',
     challenge: { start: topic('A'), target: topic('Z') },
+    daily: null,
     now: 0,
   }))!
-const visit = (title: string): Action => ({ type: 'visit', title, now: 5000 })
+const visit = (title: string): Action => ({ type: 'visit', link: title, title, now: 5000 })
 
 describe('game', () => {
   it('counts a click per page and wins on the target', () => {
@@ -22,6 +23,11 @@ describe('game', () => {
     const game = play(visit('B'), visit('C'), { type: 'back' }, { type: 'back' })
     expect(game.path).toEqual(['A', 'B', 'C', 'B', 'A'])
     expect(clicks(game)).toBe(4)
+  })
+
+  it('records the link clicked, not where it redirected', () => {
+    const game = play({ type: 'visit', link: 'JFK', title: 'John F. Kennedy', now: 1 }, { type: 'back' })
+    expect(game.moves).toEqual(['JFK', null])
   })
 
   it('cannot go back past the start', () => {

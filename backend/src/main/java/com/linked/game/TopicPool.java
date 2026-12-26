@@ -15,7 +15,7 @@ public class TopicPool {
     record Entry(String category, String title) {
     }
 
-    record Pair(String start, String target) {
+    public record Pair(String start, String target) {
     }
 
     private final List<Entry> entries;
@@ -38,7 +38,7 @@ public class TopicPool {
     }
 
     /** Two topics from different categories, so the pair is never trivially related. */
-    Pair randomPair(RandomGenerator random) {
+    public Pair randomPair(RandomGenerator random) {
         Entry start = entries.get(random.nextInt(entries.size()));
         List<Entry> others = entries.stream().filter(e -> !e.category().equals(start.category())).toList();
         return new Pair(start.title(), others.get(random.nextInt(others.size())).title());

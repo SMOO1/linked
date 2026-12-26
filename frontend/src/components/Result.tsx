@@ -1,21 +1,45 @@
-import { useState } from 'react'
-import { api, messageOf } from '../api'
-import { challengeUrl, clicks, countClicks, formatTime, loadBest, type Game } from '../game'
+import { useCallback, useEffect, useState } from 'react'
+import { api, messageOf, type Challenge, type Move, type Standing } from '../api'
+import { challengeUrl, countClicks, formatTime, loadBest } from '../game'
+import type { Mode } from './Home'
+import Comparison from './Comparison'
 
-export default function Result({ game, onReplay, onNew }: { game: Game; onReplay: () => void; onNew: () => void }) {
+export interface Outcome extends Challenge {
+  won: boolean
+  /** Every page visited, in order. */
+  route: string[]
+  seconds: number
+  /** Standing is null until the server has checked the result. */
+  daily: { number: number; moves: Move[]; standing: Standing | null } | null
+}
+
+interface Props {
+  outcome: Outcome
+  onReplay: () => void
+  onHome: (mode: Mode) => void
+}
+
+export default function Result({ outcome, onReplay, onHome }: Props) {
+  const { start, target, won, route, seconds, daily } = outcome
+  const count = route.length - 1
   // Read once on arrival, before this result is saved, so it means "best before this game".
-  const [previousBest] = useState(() => loadBest(game))
+  const [previousBest] = useState(() => (daily ? null : loadBest(outcome)))
+  const { standing, error, retry } = useStanding(outcome)
   const [copied, setCopied] = useState<'yes' | 'failed' | null>(null)
-  const won = game.status === 'won'
-  const count = clicks(game)
-  const url = challengeUrl(game)
 
+  const url = daily ? window.location.origin : challengeUrl(outcome)
+  const share = () => {
+    if (!daily) {
+      return won
+        ? `I linked ${start.title} to ${target.title} in ${countClicks(count)}. Can you beat it?`
+        : `Can you link ${start.title} to ${target.title}?`
+    }
+    const beat = standing?.beat ? `, fewer than ${standing.beat}% of players` : ''
+    return `linked #${daily.number}: ${start.title} to ${target.title}\n${won ? countClicks(count) + beat : 'I gave up. Can you do it?'}`
+  }
   const copy = async () => {
-    const text = won
-      ? `I linked ${game.start.title} to ${game.target.title} in ${countClicks(count)}. Can you beat it?\n${url}`
-      : `Can you link ${game.start.title} to ${game.target.title}?\n${url}`
     try {
-      await navigator.clipboard.writeText(text)
+      await navigator.clipboard.writeText(`${share()}\n${url}`)
       setCopied('yes')
     } catch {
       setCopied('failed')
@@ -27,24 +51,36 @@ export default function Result({ game, onReplay, onNew }: { game: Game; onReplay
       <main className="mx-auto max-w-6xl px-5 py-10 sm:px-10 sm:py-16">
         <h1 className="max-w-4xl text-[clamp(2.25rem,6vw,4.5rem)] leading-[1.04] font-extrabold tracking-[-0.03em] text-balance wrap-break-word">
           {won
-            ? `You linked ${game.start.title} to ${game.target.title} in ${countClicks(count)}`
-            : `You stopped after ${countClicks(count)}, still looking for ${game.target.title}`}
+            ? `You linked ${start.title} to ${target.title} in ${countClicks(count)}`
+            : `You stopped after ${countClicks(count)}, still looking for ${target.title}`}
         </h1>
         <p className="mt-5 text-lg">
-          Time {formatTime((game.endedAt ?? game.startedAt) - game.startedAt)}.{' '}
+          {daily && `Puzzle #${daily.number}. `}
+          Time {formatTime((standing?.seconds ?? seconds) * 1000)}.{' '}
           {won && previousBest !== null && count < previousBest && `New best, down from ${previousBest}.`}
           {previousBest !== null && !(won && count < previousBest) && `Your best on this pair is ${countClicks(previousBest)}.`}
         </p>
 
         <div className="mt-8 flex flex-wrap items-center gap-3">
-          <button className="button button-main" onClick={onNew}>
-            New topics
+          <button className="button button-main" onClick={daily ? copy : () => onHome('practice')}>
+            {daily ? (copied === 'yes' ? 'Copied' : 'Copy your result') : 'New topics'}
           </button>
-          <button className="button button-quiet" onClick={onReplay}>
-            Play this pair again
-          </button>
-          <button className="button button-quiet" onClick={copy}>
-            {copied === 'yes' ? 'Copied' : 'Copy challenge link'}
+          {daily ? (
+            <button className="button button-quiet" onClick={() => onHome('practice')}>
+              Practice with other topics
+            </button>
+          ) : (
+            <>
+              <button className="button button-quiet" onClick={onReplay}>
+                Play this pair again
+              </button>
+              <button className="button button-quiet" onClick={copy}>
+                {copied === 'yes' ? 'Copied' : 'Copy challenge link'}
+              </button>
+            </>
+          )}
+          <button className="button button-quiet" onClick={() => onHome('daily')}>
+            {daily ? 'Home' : 'Daily puzzle'}
           </button>
         </div>
         {copied === 'failed' && (
@@ -53,16 +89,57 @@ export default function Result({ game, onReplay, onNew }: { game: Game; onReplay
           </p>
         )}
 
+        {daily && (
+          <section className="mt-14" aria-live="polite">
+            {standing ? (
+              <Comparison standing={standing} />
+            ) : error ? (
+              <>
+                <h2 className="text-xl font-bold">Your result isn't ranked yet</h2>
+                <p className="mt-2 mb-4 max-w-lg">{error}</p>
+                <button className="button button-quiet" onClick={retry}>
+                  Try again
+                </button>
+              </>
+            ) : (
+              <p>Comparing you with everyone else who played today.</p>
+            )}
+          </section>
+        )}
+
         <div className="mt-14 grid gap-12 md:grid-cols-2">
           <section>
             <h2 className="mb-4 text-xl font-bold">Your route</h2>
-            <Route titles={game.path} target={game.target.title} />
+            <Route titles={route} target={target.title} />
           </section>
-          <ShortRoute game={game} />
+          <ShortRoute outcome={outcome} />
         </div>
       </main>
     </div>
   )
+}
+
+/** Sends a finished daily game to be checked and ranked. Sending it twice is harmless. */
+function useStanding({ daily, won }: Outcome) {
+  const [standing, setStanding] = useState(daily?.standing ?? null)
+  const [error, setError] = useState<string | null>(null)
+
+  const send = useCallback(async () => {
+    if (!daily) return
+    setError(null)
+    try {
+      setStanding(await api.finishDaily(daily.number, daily.moves, !won))
+    } catch (e) {
+      setError(messageOf(e))
+    }
+    // An outcome never changes once it's on screen.
+  }, [])
+
+  useEffect(() => {
+    if (!daily?.standing) send()
+  }, [send])
+
+  return { standing, error, retry: send }
 }
 
 function Route({ titles, target }: { titles: string[]; target: string }) {
@@ -79,17 +156,17 @@ function Route({ titles, target }: { titles: string[]; target: string }) {
   )
 }
 
-function ShortRoute({ game }: { game: Game }) {
+function ShortRoute({ outcome }: { outcome: Outcome }) {
+  const { start, target, won, route } = outcome
   const [state, setState] = useState<'idle' | 'searching' | { titles: string[] } | { error: string }>('idle')
-  const count = clicks(game)
 
   // Nothing can beat a single click.
-  if (game.status === 'won' && count === 1) return null
+  if (won && route.length === 2) return null
 
   const search = async () => {
     setState('searching')
     try {
-      setState({ titles: await api.route(game.start.title, game.target.title) })
+      setState({ titles: await api.route(start.title, target.title) })
     } catch (e) {
       setState({ error: messageOf(e) })
     }
@@ -104,16 +181,14 @@ function ShortRoute({ game }: { game: Game }) {
       </h2>
       {typeof state === 'object' && 'titles' in state ? (
         state.titles.length ? (
-          <Route titles={state.titles} target={game.target.title} />
+          <Route titles={state.titles} target={target.title} />
         ) : (
           <p className="max-w-sm">We didn't find one of three clicks or fewer. This was a hard pair.</p>
         )
       ) : (
         <>
           <p className="mb-4 max-w-sm">
-            {typeof state === 'object'
-              ? state.error
-              : 'We can look for a way to do it in three clicks or fewer. Skip this if you want to play the pair again.'}
+            {typeof state === 'object' ? state.error : 'We can look for a way to do it in three clicks or fewer.'}
           </p>
           <button className="button button-quiet" disabled={state === 'searching'} onClick={search}>
             {state === 'searching' ? 'Looking for a route' : 'Show a short route'}

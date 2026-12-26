@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type MouseEvent } from 'react'
 import { api, messageOf, type Article } from '../api'
+import { useNoFind } from '../useNoFind'
 import { clicks, countClicks, currentTitle, formatTime, type Action, type Game } from '../game'
 
 export default function Play({ game, dispatch }: { game: Game; dispatch: Dispatch<Action> }) {
@@ -8,6 +9,7 @@ export default function Play({ game, dispatch }: { game: Game; dispatch: Dispatc
   const [failure, setFailure] = useState<{ message: string; retry: () => void } | null>(null)
   const busy = useRef(false)
   const heading = useRef<HTMLHeadingElement>(null)
+  const { covered, warning } = useNoFind()
 
   /** Loads a page, and only counts the move once it has arrived. */
   const open = useCallback(async (title: string, onLoaded: (article: Article) => void) => {
@@ -58,7 +60,12 @@ export default function Play({ game, dispatch }: { game: Game; dispatch: Dispatc
     if (!link) return
     event.preventDefault()
     const title = link.dataset.wiki
-    if (title) open(title, (next) => dispatch({ type: 'visit', title: next.title, now: Date.now() }))
+    if (title) open(title, (next) => dispatch({ type: 'visit', link: title, title: next.title, now: Date.now() }))
+  }
+
+  const giveUp = () => {
+    if (game.daily && !window.confirm("Give up on today's puzzle? You only get one attempt a day.")) return
+    dispatch({ type: 'giveUp', now: Date.now() })
   }
 
   return (
@@ -84,7 +91,7 @@ export default function Play({ game, dispatch }: { game: Game; dispatch: Dispatc
             </button>
             <button
               className="min-h-11 font-semibold underline underline-offset-4"
-              onClick={() => dispatch({ type: 'giveUp', now: Date.now() })}
+              onClick={giveUp}
             >
               Give up
             </button>
@@ -98,6 +105,11 @@ export default function Play({ game, dispatch }: { game: Game; dispatch: Dispatc
             </>
           )}
         </div>
+        {warning && (
+          <p role="alert" className="bg-find px-4 py-2 text-center font-semibold text-ink">
+            Searching the page is off in linked. You'll have to spot the link yourself.
+          </p>
+        )}
       </header>
 
       <div className="mx-auto max-w-7xl gap-12 px-4 sm:px-6 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
@@ -114,7 +126,12 @@ export default function Play({ game, dispatch }: { game: Game; dispatch: Dispatc
           </details>
         </aside>
 
-        <main className="py-6 lg:py-8">
+        <main className="relative py-6 lg:py-8">
+          {covered && (
+            <button className="fixed inset-x-0 top-1/2 z-[5] mx-auto min-h-12 w-fit rounded-sm bg-link px-6 py-3 font-semibold text-white">
+              Click to show the article
+            </button>
+          )}
           {failure && (
             <div role="alert" className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 bg-find px-4 py-3 font-semibold">
               {failure.message} That didn't count as a click.
@@ -124,7 +141,7 @@ export default function Play({ game, dispatch }: { game: Game; dispatch: Dispatc
             </div>
           )}
           {article && (
-            <article className={pending ? 'opacity-50' : undefined}>
+            <article className={covered ? 'invisible' : pending ? 'opacity-50' : undefined}>
               <h1
                 ref={heading}
                 tabIndex={-1}
