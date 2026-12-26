@@ -35,6 +35,9 @@
   .button {
     @apply inline-flex min-h-12 items-center justify-center rounded-sm px-6 font-semibold disabled:opacity-60;
   }
+  .button-large {
+    @apply min-h-14 px-10 text-xl font-extrabold;
+  }
   .button-main {
     @apply bg-find text-ink hover:bg-white;
   }

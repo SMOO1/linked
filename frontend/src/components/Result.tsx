@@ -17,7 +17,8 @@ export interface Outcome extends Challenge {
 interface Props {
   outcome: Outcome
   onReplay: () => void
-  onHome: (mode: Mode) => void
+  /** Null goes to the main menu. */
+  onHome: (mode: Mode | null) => void
 }
 
 export default function Result({ outcome, onReplay, onHome }: Props) {
@@ -99,8 +100,8 @@ export default function Result({ outcome, onReplay, onHome }: Props) {
               </button>
             </>
           )}
-          <button className="button button-quiet" onClick={() => onHome('daily')}>
-            {daily ? 'Home' : 'Daily puzzle'}
+          <button className="button button-quiet" onClick={() => onHome(null)}>
+            Main menu
           </button>
         </div>
         {copied === 'failed' && (

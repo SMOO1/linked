@@ -5,7 +5,7 @@ import Play from './components/Play'
 import Result, { type Outcome } from './components/Result'
 import { loadDaily, loadGame, reduce, saveBest, saveGame, secondsOf, type Game } from './game'
 
-/** Shared practice links look like /?from=Banana&to=Moon */
+/** Shared practice links skip the menu and open on their topics. */
 const isShared = () => new URLSearchParams(window.location.search).has('from')
 
 const outcomeOf = (game: Game): Outcome => ({
@@ -21,7 +21,7 @@ export default function App() {
   const [game, dispatch] = useReducer(reduce, null, loadGame)
   // Today's result, opened again from the home page.
   const [review, setReview] = useState<Outcome | null>(null)
-  const [mode, setMode] = useState<Mode>(() => (isShared() ? 'practice' : 'daily'))
+  const [mode, setMode] = useState<Mode | null>(() => (isShared() ? 'practice' : null))
 
   useEffect(() => {
     saveGame(game)
@@ -45,7 +45,7 @@ export default function App() {
     else dispatch({ type: 'start', challenge: { start, target }, daily: number, now: Date.now() - elapsed * 1000 })
   }
 
-  const goHome = (next: Mode) => {
+  const goHome = (next: Mode | null) => {
     setMode(next)
     setReview(null)
     dispatch({ type: 'leave' })

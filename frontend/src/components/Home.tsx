@@ -7,66 +7,123 @@ export type Mode = 'daily' | 'practice'
 type Side = 'start' | 'target'
 
 interface Props {
-  mode: Mode
-  onMode: (mode: Mode) => void
+  /** Null shows the main menu. */
+  mode: Mode | null
+  onMode: (mode: Mode | null) => void
   onPractice: (challenge: Challenge) => void
   onPlayDaily: (daily: Daily) => Promise<void>
   onReview: (daily: Daily) => void
 }
 
+/** The main menu, then the topics for the mode you pick. */
 export default function Home({ mode, onMode, onPractice, onPlayDaily, onReview }: Props) {
-  const tab = (value: Mode, label: string) => (
-    <button
-      aria-pressed={mode === value}
-      onClick={() => onMode(value)}
-      className="min-h-11 font-semibold underline-offset-8 hover:underline aria-pressed:underline aria-pressed:decoration-find aria-pressed:decoration-4"
-    >
-      {label}
-    </button>
-  )
+  // Loaded on the menu so the topics are ready when you open the daily puzzle.
+  const [daily, setDaily] = useState<Daily | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const loadDaily = useCallback(() => {
+    setError(null)
+    api.daily().then(setDaily, (e) => setError(messageOf(e)))
+  }, [])
+  useEffect(loadDaily, [loadDaily])
+
+  // The browser's back button goes from the topics to the menu.
+  useEffect(() => {
+    const toMenu = () => onMode(null)
+    window.addEventListener('popstate', toMenu)
+    return () => window.removeEventListener('popstate', toMenu)
+  }, [onMode])
+
+  const enter = (next: Mode) => {
+    window.history.pushState(null, '')
+    window.scrollTo(0, 0)
+    onMode(next)
+  }
 
   return (
     <div className="on-color min-h-dvh bg-link text-white">
       <div className="mx-auto flex min-h-dvh max-w-6xl flex-col px-5 py-6 sm:px-10 sm:py-8">
-        <header className="flex flex-wrap items-center gap-x-8 gap-y-3">
-          <h1 className="text-2xl font-extrabold">linked</h1>
-          <nav aria-label="Game mode" className="flex gap-6">
-            {tab('daily', 'Daily')}
-            {tab('practice', 'Practice')}
-          </nav>
-          <p className="basis-full text-balance md:ml-auto md:max-w-md md:basis-0 md:grow">
-            Get from one Wikipedia topic to the other using only the links in each article. Fewer clicks and a faster time score higher.
-          </p>
-        </header>
-        {mode === 'daily' ? (
-          <DailyPanel onPlay={onPlayDaily} onReview={onReview} />
+        {mode === null ? (
+          <Menu daily={daily} onEnter={enter} />
         ) : (
-          <PracticePanel onStart={onPractice} />
+          <>
+            <header className="flex items-center justify-between gap-6">
+              <h1 className="text-2xl font-extrabold">{mode === 'daily' ? 'Daily puzzle' : 'Practice'}</h1>
+              <button
+                className="min-h-11 font-semibold underline underline-offset-4 hover:text-find"
+                onClick={() => onMode(null)}
+              >
+                Main menu
+              </button>
+            </header>
+            {mode === 'daily' ? (
+              <DailyPanel daily={daily} loadError={error} onReload={loadDaily} onPlay={onPlayDaily} onReview={onReview} />
+            ) : (
+              <PracticePanel onStart={onPractice} />
+            )}
+          </>
         )}
       </div>
     </div>
   )
 }
 
-function DailyPanel({ onPlay, onReview }: { onPlay: Props['onPlayDaily']; onReview: Props['onReview'] }) {
-  const [daily, setDaily] = useState<Daily | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [starting, setStarting] = useState(false)
+function Menu({ daily, onEnter }: { daily: Daily | null; onEnter: (mode: Mode) => void }) {
+  const option = 'flex min-h-44 flex-col items-start rounded-sm p-6 text-left sm:p-8'
+  const played = Boolean(daily?.standing)
+  return (
+    <main className="flex grow flex-col justify-center gap-10 py-6 sm:gap-14">
+      <div>
+        <h1 className="text-[clamp(5rem,21vw,15rem)] leading-[0.95] font-extrabold tracking-[-0.05em] underline decoration-find decoration-[0.06em] underline-offset-[0.1em]">
+          linked
+        </h1>
+        <p className="mt-10 max-w-xl text-lg text-balance sm:mt-14 sm:text-xl">
+          Get from one Wikipedia topic to another using only the links in each article. Fewer clicks and a faster time
+          score higher.
+        </p>
+      </div>
+      <nav aria-label="Game modes" className="grid gap-4 md:grid-cols-2">
+        <button className={`${option} bg-find text-ink hover:bg-white`} onClick={() => onEnter('daily')}>
+          <span className="text-3xl font-extrabold tracking-tight sm:text-4xl">Daily puzzle</span>
+          <span className="mt-3 max-w-sm">
+            {played
+              ? "You've played today. See how you did against everyone else."
+              : 'The same two topics for everyone, with one attempt. See how you did against all players.'}
+          </span>
+          {/* Keeps its space while loading, so nothing jumps. */}
+          <span className="mt-auto min-h-6 pt-3 font-semibold">
+            {daily && (played ? <NextPuzzle at={daily.nextAt} /> : `Puzzle #${daily.number}`)}
+          </span>
+        </button>
+        <button className={`${option} border-2 border-white hover:bg-white hover:text-ink`} onClick={() => onEnter('practice')}>
+          <span className="text-3xl font-extrabold tracking-tight sm:text-4xl">Practice</span>
+          <span className="mt-3 max-w-sm">Random topics, or choose your own. Play as many as you like.</span>
+        </button>
+      </nav>
+    </main>
+  )
+}
 
-  const load = useCallback(() => {
-    setError(null)
-    api.daily().then(setDaily, (e) => setError(messageOf(e)))
-  }, [])
-  useEffect(load, [load])
+interface DailyPanelProps {
+  daily: Daily | null
+  loadError: string | null
+  onReload: () => void
+  onPlay: Props['onPlayDaily']
+  onReview: Props['onReview']
+}
+
+function DailyPanel({ daily, loadError, onReload, onPlay, onReview }: DailyPanelProps) {
+  const [startError, setStartError] = useState<string | null>(null)
+  const [starting, setStarting] = useState(false)
+  const error = startError ?? loadError
 
   const play = async () => {
     if (!daily) return
     setStarting(true)
-    setError(null)
+    setStartError(null)
     try {
       await onPlay(daily)
     } catch (e) {
-      setError(messageOf(e))
+      setStartError(messageOf(e))
       setStarting(false)
     }
   }
@@ -80,12 +137,12 @@ function DailyPanel({ onPlay, onReview }: { onPlay: Props['onPlayDaily']; onRevi
             See how you did
           </button>
         ) : daily ? (
-          <button className="button button-main" disabled={starting} onClick={play}>
-            {daily.elapsed === null ? `Play puzzle #${daily.number}` : `Continue puzzle #${daily.number}`}
+          <button className="button button-main button-large" disabled={starting} onClick={play}>
+            {daily.elapsed === null ? 'Begin' : 'Continue'}
           </button>
         ) : (
           error && (
-            <button className="button button-main" onClick={load}>
+            <button className="button button-main" onClick={onReload}>
               Try again
             </button>
           )
@@ -97,7 +154,13 @@ function DailyPanel({ onPlay, onReview }: { onPlay: Props['onPlayDaily']; onRevi
         ) : (
           daily && (
             <p>
-              {daily.standing ? <NextPuzzle at={daily.nextAt} /> : 'Everyone gets the same pair today. You have one attempt.'}
+              {daily.standing ? (
+                <NextPuzzle at={daily.nextAt} />
+              ) : daily.elapsed === null ? (
+                'You have one attempt. The clock starts when you begin.'
+              ) : (
+                'The clock is still running.'
+              )}
             </p>
           )
         )}
@@ -106,6 +169,7 @@ function DailyPanel({ onPlay, onReview }: { onPlay: Props['onPlayDaily']; onRevi
   )
 }
 
+/** Shared practice links look like /?from=Banana&to=Moon */
 async function firstPractice(): Promise<Challenge> {
   const params = new URLSearchParams(window.location.search)
   const from = params.get('from')
@@ -168,8 +232,12 @@ function PracticePanel({ onStart }: { onStart: (challenge: Challenge) => void })
     <>
       <Pair pair={pair} busy={loading} slot={slot} />
       <footer className="flex flex-wrap items-center gap-3">
-        <button className="button button-main" disabled={!pair || loading} onClick={() => pair && onStart(pair)}>
-          Start practice
+        <button
+          className="button button-main button-large"
+          disabled={!pair || loading}
+          onClick={() => pair && onStart(pair)}
+        >
+          Begin
         </button>
         <button
           className="button button-quiet"

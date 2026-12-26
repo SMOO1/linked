@@ -8,13 +8,7 @@ export default function NextPuzzle({ at }: { at: string }) {
     return () => clearInterval(id)
   }, [])
   const minutes = Math.ceil((Date.parse(at) - now) / 60_000)
-  if (minutes <= 0) {
-    return (
-      <button className="underline underline-offset-4" onClick={() => window.location.reload()}>
-        A new puzzle is out. Load it.
-      </button>
-    )
-  }
+  if (minutes <= 0) return <span>A new puzzle is out. Reload the page to play it.</span>
   const hours = Math.floor(minutes / 60)
   return (
     <span>
