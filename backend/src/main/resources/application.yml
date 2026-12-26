@@ -1,0 +1,15 @@
+spring:
+  application:
+    name: linked
+  mvc:
+    problemdetails:
+      enabled: true
+  cache:
+    cache-names: articles,topics,searches,routes
+    caffeine:
+      spec: maximumSize=200,expireAfterWrite=6h
+
+wiki:
+  api-url: ${WIKI_API_URL:https://en.wikipedia.org/w/api.php}
+  # Wikimedia asks every client to identify itself with a way to get in touch.
+  user-agent: ${WIKI_USER_AGENT:LinkedGame/1.0 (https://github.com/SMOO1/linked)}

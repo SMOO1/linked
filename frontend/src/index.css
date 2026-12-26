@@ -1,0 +1,233 @@
+@import 'tailwindcss';
+
+/* The palette is hypertext's own: unvisited blue, visited purple, find-in-page yellow. */
+@theme {
+  --color-link: #0000ee;
+  --color-visited: #551a8b;
+  --color-find: #ffe600;
+  --color-ink: #15153a;
+  --color-mist: #ececfb;
+  --font-sans: 'Schibsted Grotesk Variable', system-ui, sans-serif;
+  --font-serif: 'Literata Variable', Georgia, serif;
+}
+
+@layer base {
+  body {
+    @apply bg-white font-sans text-ink antialiased;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--focus, var(--color-link));
+    outline-offset: 3px;
+  }
+  ::selection {
+    background: var(--color-find);
+    color: var(--color-ink);
+  }
+}
+
+@layer components {
+  .on-color {
+    --focus: var(--color-find);
+  }
+  .button {
+    @apply inline-flex min-h-12 items-center justify-center rounded-sm px-6 font-semibold disabled:opacity-60;
+  }
+  .button-main {
+    @apply bg-find text-ink hover:bg-white;
+  }
+  .button-quiet {
+    @apply border-2 border-white/60 text-white hover:border-white;
+  }
+
+  /* Article body. The HTML comes from Wikipedia, so it is styled by element. */
+  .article {
+    @apply font-serif text-[1.0625rem] leading-[1.7];
+    overflow-wrap: break-word;
+
+    a {
+      color: var(--color-link);
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 0.18em;
+    }
+    a:hover {
+      background: var(--color-link);
+      color: white;
+      text-decoration: none;
+    }
+    a.visited {
+      color: var(--color-visited);
+    }
+    a.visited:hover {
+      background: var(--color-visited);
+      color: white;
+    }
+    p {
+      margin-block: 0 1em;
+    }
+    h2,
+    h3,
+    h4 {
+      clear: left;
+      font-family: var(--font-sans);
+      font-weight: 700;
+      line-height: 1.25;
+      text-wrap: balance;
+    }
+    h2 {
+      margin-block: 2em 0.6em;
+      font-size: 1.625rem;
+    }
+    h3 {
+      margin-block: 1.6em 0.5em;
+      font-size: 1.25rem;
+    }
+    h4 {
+      margin-block: 1.4em 0.4em;
+      font-size: 1.0625rem;
+    }
+    ul,
+    ol {
+      margin-block: 0 1em;
+      padding-left: 1.4em;
+    }
+    ul {
+      list-style: disc;
+    }
+    ol {
+      list-style: decimal;
+    }
+    dd {
+      margin-left: 1.4em;
+    }
+    dt {
+      font-weight: 700;
+    }
+    blockquote {
+      margin: 0 0 1em 1.4em;
+    }
+    img {
+      display: inline-block;
+      max-width: 100%;
+      height: auto;
+      vertical-align: middle;
+    }
+    .hatnote {
+      margin-bottom: 1em;
+      font-style: italic;
+    }
+    figure {
+      clear: right;
+      margin: 0.3em 0 1.2em;
+      width: fit-content;
+      max-width: 100%;
+    }
+    figcaption,
+    .thumbcaption,
+    .infobox-caption,
+    .gallerytext {
+      font-family: var(--font-sans);
+      font-size: 0.8125rem;
+      line-height: 1.45;
+    }
+    figcaption {
+      margin-top: 0.5em;
+      max-width: 22rem;
+    }
+    pre {
+      overflow-x: auto;
+      font-size: 0.85em;
+    }
+    table {
+      display: block;
+      max-width: 100%;
+      overflow-x: auto;
+      margin-bottom: 1.4em;
+      font-family: var(--font-sans);
+      font-size: 0.875rem;
+      line-height: 1.45;
+    }
+    th,
+    td {
+      padding: 0.35em 0.6em;
+      text-align: left;
+      vertical-align: top;
+    }
+    .wikitable :is(th, td) {
+      border: 1px solid #cfcfe8;
+    }
+    .wikitable th {
+      background: var(--color-mist);
+    }
+    .infobox {
+      padding: 0.75rem;
+      background: var(--color-mist);
+    }
+    .infobox :is(.infobox-above, .infobox-image, .infobox-header, [colspan]) {
+      text-align: center;
+    }
+    .infobox .infobox-above {
+      font-size: 1.0625rem;
+    }
+    .gallery {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      padding: 0;
+      list-style: none;
+    }
+    .gallerybox {
+      max-width: 12rem;
+    }
+
+    @media (width >= 48rem) {
+      figure {
+        float: right;
+        max-width: 18rem;
+        margin-left: 1.75rem;
+      }
+      .infobox {
+        display: table;
+        float: right;
+        clear: right;
+        width: 19rem;
+        margin: 0.3em 0 1.4rem 1.75rem;
+      }
+    }
+  }
+}
+
+/* The line between two topics draws itself when the pair changes. */
+.connector {
+  animation: connect 700ms ease-out both;
+}
+@keyframes connect {
+  from {
+    clip-path: inset(-10% -10% 110% -10%);
+  }
+  to {
+    clip-path: inset(-10%);
+  }
+}
+.loading-bar {
+  animation: loading 1.1s ease-in-out infinite;
+}
+@keyframes loading {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .connector {
+    animation: none;
+  }
+  .loading-bar {
+    animation-duration: 4s;
+  }
+}

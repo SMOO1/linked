@@ -1,0 +1,199 @@
+# category|Wikipedia article title. Random challenges pair topics from different categories.
+animal|Blue whale
+animal|Octopus
+animal|Giraffe
+animal|Honey bee
+animal|Emperor penguin
+animal|Tyrannosaurus
+animal|Cat
+animal|Platypus
+animal|Great white shark
+animal|Elephant
+animal|Chameleon
+animal|Wolf
+animal|Axolotl
+animal|Horse
+animal|Sloth
+animal|Monarch butterfly
+food|Pizza
+food|Chocolate
+food|Banana
+food|Sushi
+food|Coffee
+food|Cheese
+food|Potato
+food|Ice cream
+food|Honey
+food|Bread
+food|Curry
+food|Maple syrup
+food|Hamburger
+food|Tea
+food|Garlic
+food|Popcorn
+place|Paris
+place|Antarctica
+place|Sahara
+place|Mount Everest
+place|Japan
+place|Venice
+place|Amazon rainforest
+place|Iceland
+place|Great Barrier Reef
+place|Egypt
+place|New York City
+place|Madagascar
+place|Hawaii
+place|Toronto
+place|Brazil
+place|Dead Sea
+landmark|Eiffel Tower
+landmark|Great Wall of China
+landmark|Taj Mahal
+landmark|Stonehenge
+landmark|Machu Picchu
+landmark|Colosseum
+landmark|Statue of Liberty
+landmark|Golden Gate Bridge
+landmark|Leaning Tower of Pisa
+landmark|Petra
+landmark|Sydney Opera House
+landmark|Panama Canal
+landmark|Mount Rushmore
+landmark|Berlin Wall
+person|Albert Einstein
+person|Cleopatra
+person|William Shakespeare
+person|Leonardo da Vinci
+person|Marie Curie
+person|Wolfgang Amadeus Mozart
+person|Napoleon
+person|Isaac Newton
+person|Frida Kahlo
+person|Genghis Khan
+person|Charles Darwin
+person|Amelia Earhart
+person|Julius Caesar
+person|Nikola Tesla
+person|Ada Lovelace
+person|Vincent van Gogh
+space|Moon
+space|Black hole
+space|Mars
+space|Saturn
+space|Apollo 11
+space|International Space Station
+space|Big Bang
+space|Halley's Comet
+space|Milky Way
+space|Hubble Space Telescope
+space|Pluto
+space|Supernova
+science|DNA
+science|Gravity
+science|Periodic table
+science|Volcano
+science|Photosynthesis
+science|Penicillin
+science|Lightning
+science|Diamond
+science|Magnet
+science|Earthquake
+science|Tornado
+science|Rainbow
+science|Oxygen
+science|Fossil
+science|Pi
+science|Human brain
+invention|Bicycle
+invention|Printing press
+invention|Telephone
+invention|Submarine
+invention|Airplane
+invention|Television
+invention|Refrigerator
+invention|Clock
+invention|Compass
+invention|Microscope
+invention|Camera
+invention|Internet
+invention|Steam engine
+invention|Umbrella
+invention|Elevator
+invention|Zipper
+history|French Revolution
+history|Titanic
+history|Ancient Rome
+history|Viking Age
+history|Black Death
+history|Silk Road
+history|Industrial Revolution
+history|Aztec Empire
+history|Pompeii
+history|Samurai
+history|Gold rush
+history|Olympic Games
+history|Library of Alexandria
+history|Moon landing
+culture|Mona Lisa
+culture|Star Wars
+culture|The Beatles
+culture|Harry Potter
+culture|Mickey Mouse
+culture|Pokémon
+culture|Sherlock Holmes
+culture|The Lord of the Rings
+culture|Jazz
+culture|Ballet
+culture|Hip-hop
+culture|Godzilla
+culture|The Simpsons
+culture|Batman
+culture|Comic book
+culture|Origami
+culture|Minecraft
+culture|Tetris
+sport|Chess
+sport|Basketball
+sport|Association football
+sport|Ice hockey
+sport|Tennis
+sport|Surfing
+sport|Marathon
+sport|Skateboarding
+sport|Sumo
+sport|Cricket
+sport|Golf
+sport|Fencing
+sport|Yoga
+sport|Poker
+everyday|Guitar
+everyday|Piano
+everyday|Pencil
+everyday|Soap
+everyday|Mirror
+everyday|Chair
+everyday|Money
+everyday|Paper
+everyday|Glass
+everyday|Shoe
+everyday|Candle
+everyday|Perfume
+everyday|Jeans
+everyday|Toothbrush
+everyday|Library
+everyday|Hospital
+myth|Zeus
+myth|Dragon
+myth|Vampire
+myth|Santa Claus
+myth|Unicorn
+myth|King Arthur
+myth|Loch Ness Monster
+myth|Atlantis
+myth|Medusa
+myth|Thor
+myth|Bigfoot
+myth|Ghost
+myth|Zombie
+myth|Mermaid
