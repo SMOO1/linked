@@ -4,6 +4,7 @@ services:
     name: linked
     runtime: docker
     plan: free
+    region: virginia
     dockerfilePath: ./Dockerfile
     healthCheckPath: /actuator/health
     envVars:
