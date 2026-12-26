@@ -17,6 +17,12 @@ class DatabaseConfigTest {
     }
 
     @Test
+    void skipsNeonsPooler() {
+        assertThat(DatabaseConfig.parse("postgresql://a:b@ep-cool-123-pooler.us-east-1.aws.neon.tech/neondb").jdbcUrl())
+                .isEqualTo("jdbc:postgresql://ep-cool-123.us-east-1.aws.neon.tech/neondb");
+    }
+
+    @Test
     void keepsThePort() {
         assertThat(DatabaseConfig.parse("postgres://a:b@db:5433/linked").jdbcUrl())
                 .isEqualTo("jdbc:postgresql://db:5433/linked");

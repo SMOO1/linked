@@ -29,13 +29,24 @@ After a practice game you can copy a link that gives a friend the same pair, or 
 
 This uses two free services: [Neon](https://neon.com) for the database and [Render](https://render.com) for the site.
 
-1. **Database.** Sign up at Neon and create a project. Under **Connect**, turn **connection pooling off** and copy the connection string. It starts with `postgresql://`. Treat it like a password.
+1. **Database.** Sign up at Neon and create a project. Under **Connect**, copy the connection string. It starts with `postgresql://`. Treat it like a password.
 2. **Site.** Sign up at Render with GitHub, then open [this deploy link](https://render.com/deploy?repo=https://github.com/SMOO1/linked). Render reads `render.yaml` and asks for two values:
    - `DATABASE_URL`: the Neon connection string.
    - `WIKI_USER_AGENT`: a name and a way to contact you, for example `Linked/1.0 (you@example.com)`. Wikipedia asks for this.
 3. Wait for the build. Render shows the site's address, ending in `onrender.com`. You can add your own domain in the service's settings.
 
 On Render's free plan the site sleeps after 15 minutes without visitors, and the next visit takes about a minute to load. A paid instance stays awake.
+
+### Use the Neon database on your computer
+
+```sh
+npx neon@latest login
+npx neon@latest init -y --agent claude-code --no-config --org-id <org-id> --project-id <project-id>
+npx neon@latest env pull --file .env
+docker compose up --build
+```
+
+Docker Compose reads `.env`, which git ignores because it holds your password. If your public site uses the same database, games you play locally count in its results. Delete `.env` to go back to the local database.
 
 ## How it's built
 

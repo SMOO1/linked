@@ -43,7 +43,7 @@ public class DatabaseConfig {
     static Connection parse(String url) {
         URI uri = URI.create(url.strip());
         String[] login = uri.getRawUserInfo() == null ? new String[0] : uri.getRawUserInfo().split(":", 2);
-        StringBuilder jdbc = new StringBuilder("jdbc:postgresql://").append(uri.getHost());
+        StringBuilder jdbc = new StringBuilder("jdbc:postgresql://").append(directHost(uri.getHost()));
         if (uri.getPort() != -1) {
             jdbc.append(':').append(uri.getPort());
         }
@@ -58,6 +58,14 @@ public class DatabaseConfig {
         }
         return new Connection(jdbc.toString(),
                 login.length > 0 ? decode(login[0]) : "", login.length > 1 ? decode(login[1]) : "");
+    }
+
+    /**
+     * Neon's default address goes through a transaction pooler, which breaks the lock Flyway holds while
+     * it creates tables. We keep our own small pool, so connect to the database directly.
+     */
+    private static String directHost(String host) {
+        return host.endsWith(".neon.tech") ? host.replaceFirst("-pooler\\.", ".") : host;
     }
 
     private static String decode(String value) {
