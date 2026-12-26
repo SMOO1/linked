@@ -38,16 +38,20 @@ public class RouteFinder {
                 .filter(title -> !title.contains("|"))
                 .limit(MAX_FIRST_LINKS)
                 .toList();
-        List<String> route = twoClicks(start.title(), firstLinks, target);
-        return route.isEmpty() ? threeClicks(start.title(), firstLinks, target) : route;
+        List<String> route = twoClicks(start, firstLinks, target);
+        return route.isEmpty() ? threeClicks(start, firstLinks, target) : route;
     }
 
-    private List<String> twoClicks(String start, List<String> firstLinks, String target) {
+    private List<String> twoClicks(Article start, List<String> firstLinks, String target) {
         int checks = 0;
         for (List<String> batch : batches(firstLinks)) {
             for (String middle : wiki.linksBetween(batch, List.of(target)).keySet()) {
+                // The API resolves redirects. Skip pages the start only links to under another name.
+                if (!start.links().contains(middle)) {
+                    continue;
+                }
                 if (canClick(middle, target)) {
-                    return List.of(start, middle, target);
+                    return List.of(start.title(), middle, target);
                 }
                 if (++checks == MAX_CHECKS) {
                     return List.of();
@@ -57,16 +61,19 @@ public class RouteFinder {
         return List.of();
     }
 
-    private List<String> threeClicks(String start, List<String> firstLinks, String target) {
+    private List<String> threeClicks(Article start, List<String> firstLinks, String target) {
         List<List<String>> before = batches(wiki.backlinks(target, SAMPLED_BACKLINKS));
         int checks = 0;
         for (List<String> batch : batches(firstLinks.stream().limit(SAMPLED_FIRST_LINKS).toList())) {
             for (List<String> candidates : before) {
                 for (Map.Entry<String, Set<String>> entry : wiki.linksBetween(batch, candidates).entrySet()) {
                     String second = entry.getKey();
+                    if (!start.links().contains(second) || second.equals(start.title())) {
+                        continue;
+                    }
                     String third = entry.getValue().iterator().next();
-                    if (!second.equals(start) && canClick(second, third) && canClick(third, target)) {
-                        return List.of(start, second, third, target);
+                    if (canClick(second, third) && canClick(third, target)) {
+                        return List.of(start.title(), second, third, target);
                     }
                     if (++checks == MAX_CHECKS) {
                         return List.of();
