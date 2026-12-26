@@ -71,7 +71,10 @@ public class DailyService {
         Play play = repository.play(number, player).orElseThrow(DailyService::notStarted);
         if (!play.finished()) {
             List<String> route = checker.replay(puzzle, moves, gaveUp);
-            repository.finish(number, player, OffsetDateTime.now(), gaveUp, route);
+            OffsetDateTime now = OffsetDateTime.now();
+            int seconds = (int) ChronoUnit.SECONDS.between(play.startedAt(), now);
+            Score score = gaveUp ? null : Score.of(route.size() - 1, seconds);
+            repository.finish(number, player, now, seconds, score, route);
         }
         return standing(number, player).orElseThrow();
     }
@@ -80,7 +83,11 @@ public class DailyService {
     public Optional<Standing> standing(int number, UUID player) {
         return repository.play(number, player)
                 .filter(Play::finished)
-                .map(play -> Standing.of(number, play, repository.totals(number)));
+                .map(play -> {
+                    Score score = play.gaveUp() ? null : Score.of(play.clicks(), play.seconds());
+                    return Standing.of(number, play, score,
+                            repository.totals(number, score == null ? 0 : score.total()));
+                });
     }
 
     private DailyPuzzle choose(int number) {

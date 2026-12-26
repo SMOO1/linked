@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, messageOf, type Challenge, type Move, type Standing } from '../api'
 import { challengeUrl, countClicks, formatTime, loadBest } from '../game'
+import { scoreOf, total } from '../score'
 import type { Mode } from './Home'
 import Comparison from './Comparison'
 
@@ -25,17 +26,23 @@ export default function Result({ outcome, onReplay, onHome }: Props) {
   // Read once on arrival, before this result is saved, so it means "best before this game".
   const [previousBest] = useState(() => (daily ? null : loadBest(outcome)))
   const { standing, error, retry } = useStanding(outcome)
+  // The server times and scores the daily puzzle, so wait for it unless it can't answer.
+  const local = won && (!daily || error) ? scoreOf(count, seconds) : null
+  const points = standing?.score != null ? { clickPoints: standing.clickPoints!, timePoints: standing.timePoints! } : local
+  const score = points && total(points)
+  const time = formatTime((standing?.seconds ?? seconds) * 1000)
   const [copied, setCopied] = useState<'yes' | 'failed' | null>(null)
 
   const url = daily ? window.location.origin : challengeUrl(outcome)
   const share = () => {
+    const result = `${score} points (${countClicks(count)}, ${time})`
     if (!daily) {
       return won
-        ? `I linked ${start.title} to ${target.title} in ${countClicks(count)}. Can you beat it?`
+        ? `I linked ${start.title} to ${target.title} for ${result}. Can you beat it?`
         : `Can you link ${start.title} to ${target.title}?`
     }
-    const beat = standing?.beat ? `, fewer than ${standing.beat}% of players` : ''
-    return `linked #${daily.number}: ${start.title} to ${target.title}\n${won ? countClicks(count) + beat : 'I gave up. Can you do it?'}`
+    const beat = standing?.beat ? `\nBetter than ${standing.beat}% of players` : ''
+    return `linked #${daily.number}: ${start.title} to ${target.title}\n${won ? result + beat : 'I gave up. Can you do it?'}`
   }
   const copy = async () => {
     try {
@@ -54,15 +61,28 @@ export default function Result({ outcome, onReplay, onHome }: Props) {
             ? `You linked ${start.title} to ${target.title} in ${countClicks(count)}`
             : `You stopped after ${countClicks(count)}, still looking for ${target.title}`}
         </h1>
-        <p className="mt-5 text-lg">
-          {daily && `Puzzle #${daily.number}. `}
-          Time {formatTime((standing?.seconds ?? seconds) * 1000)}.{' '}
-          {won && previousBest !== null && count < previousBest && `New best, down from ${previousBest}.`}
-          {previousBest !== null && !(won && count < previousBest) && `Your best on this pair is ${countClicks(previousBest)}.`}
-        </p>
+        {points ? (
+          <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-3">
+            <p className="bg-find px-4 py-2 text-3xl font-extrabold text-ink tabular-nums sm:text-4xl">{score} points</p>
+            <p className="text-lg tabular-nums">
+              {points.clickPoints} of 600 for {countClicks(count)}
+              <br />
+              {points.timePoints} of 400 for a time of {time}
+            </p>
+          </div>
+        ) : (
+          !won && <p className="mt-5 text-lg">Time {time}. No score this time.</p>
+        )}
+        {previousBest !== null && (
+          <p className="mt-4 text-lg">
+            {score !== null && score > previousBest
+              ? `New best, up from ${previousBest}.`
+              : `Your best on this pair is ${previousBest} points.`}
+          </p>
+        )}
 
         <div className="mt-8 flex flex-wrap items-center gap-3">
-          <button className="button button-main" onClick={daily ? copy : () => onHome('practice')}>
+          <button className="button button-main" disabled={daily !== null && !standing && !error} onClick={daily ? copy : () => onHome('practice')}>
             {daily ? (copied === 'yes' ? 'Copied' : 'Copy your result') : 'New topics'}
           </button>
           {daily ? (

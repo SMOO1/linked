@@ -70,12 +70,8 @@ export default function Play({ game, dispatch }: { game: Game; dispatch: Dispatc
 
   return (
     <div>
-      <header className="on-color sticky top-0 z-10 bg-link text-white">
+      <header className="on-color sticky top-0 z-10 bg-link shadow-[0_2px_0_var(--color-ink)] text-white">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-1 px-4 py-2 sm:px-6">
-          <p className="min-w-0 grow basis-full truncate text-lg sm:basis-0">
-            Find{' '}
-            <strong className="bg-find px-1.5 py-0.5 font-bold text-ink">{game.target.title}</strong>
-          </p>
           <p className="font-semibold tabular-nums" aria-live="polite">
             {countClicks(clicks(game))}
           </p>
@@ -97,23 +93,33 @@ export default function Play({ game, dispatch }: { game: Game; dispatch: Dispatc
             </button>
           </div>
         </div>
-        <div className="h-1 overflow-hidden" role="status">
+        <div className="bg-find text-ink">
+          <p className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-2 text-xl leading-tight sm:px-6 sm:text-3xl">
+            {game.target.thumbnail && (
+              <img src={game.target.thumbnail} alt="" className="size-10 shrink-0 rounded-sm object-cover sm:size-12" />
+            )}
+            <span className="min-w-0 wrap-break-word">
+              Looking for: <strong className="font-extrabold">{game.target.title}</strong>
+            </span>
+          </p>
+        </div>
+        <div className="h-1 overflow-hidden bg-find" role="status">
           {pending && (
             <>
               <span className="sr-only">Opening {pending}</span>
-              <div className="loading-bar h-full w-1/3 bg-find" />
+              <div className="loading-bar h-full w-1/3 bg-link" />
             </>
           )}
         </div>
         {warning && (
-          <p role="alert" className="bg-find px-4 py-2 text-center font-semibold text-ink">
+          <p role="alert" className="bg-ink px-4 py-2 text-center font-semibold text-white">
             Searching the page is off in linked. You'll have to spot the link yourself.
           </p>
         )}
       </header>
 
       <div className="mx-auto max-w-7xl gap-12 px-4 sm:px-6 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
-        <aside className="border-b border-mist py-4 lg:sticky lg:top-16 lg:max-h-[calc(100dvh-4rem)] lg:self-start lg:overflow-y-auto lg:border-0 lg:py-8">
+        <aside className="border-b border-mist py-4 lg:sticky lg:top-33 lg:max-h-[calc(100dvh-8.25rem)] lg:self-start lg:overflow-y-auto lg:border-0 lg:py-8">
           <Trail game={game} />
           <details className="mt-3 lg:mt-8" open={window.innerWidth >= 1024}>
             <summary className="cursor-pointer py-1 font-semibold">What is {game.target.title}?</summary>

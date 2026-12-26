@@ -40,6 +40,6 @@ daily=$(curl -sS "$base/api/daily")
 route=$(curl -sS --max-time 120 -G "$base/api/route" --data-urlencode "from=$(jq -r .start.title <<<"$daily")" --data-urlencode "to=$(jq -r .target.title <<<"$daily")")
 echo "      today's short route: $(jq -c .titles <<<"$route")"
 if jq -e '.titles | length > 0' >/dev/null <<<"$route"; then
-  expect "daily win is ranked" "$(post "$jar2" finish "$(jq -c '{moves: .titles[1:], gaveUp: false}' <<<"$route")")" '(.gaveUp | not) and .beat > 0 and .players >= 2'
-  expect "daily remembers the result" "$(curl -sS -b "$jar2" "$base/api/daily")" '.standing.clicks > 0'
+  expect "daily win is ranked" "$(post "$jar2" finish "$(jq -c '{moves: .titles[1:], gaveUp: false}' <<<"$route")")" '(.gaveUp | not) and .beat > 0 and .players >= 2 and .score == .clickPoints + .timePoints'
+  expect "daily remembers the result" "$(curl -sS -b "$jar2" "$base/api/daily")" '.standing.score > 0'
 fi

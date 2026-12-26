@@ -1,11 +1,11 @@
 package com.linked.daily;
 
+import java.sql.Types;
 import java.time.OffsetDateTime;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-import java.util.TreeMap;
 import java.util.UUID;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -53,18 +53,17 @@ class DailyRepository {
 
     Optional<Play> play(int number, UUID player) {
         return db.sql("""
-                        select started_at, finished_at, gave_up, clicks, route
+                        select started_at, finished_at, gave_up, clicks, seconds, route
                         from daily_play where puzzle_number = ? and player = ?""")
                 .param(number).param(player)
                 .query((row, i) -> {
-                    int clicks = row.getInt("clicks");
-                    boolean noClicks = row.wasNull();
                     String route = row.getString("route");
                     return new Play(
                             row.getObject("started_at", OffsetDateTime.class),
                             row.getObject("finished_at", OffsetDateTime.class),
                             row.getBoolean("gave_up"),
-                            noClicks ? null : clicks,
+                            row.getInt("clicks"),
+                            row.getInt("seconds"),
                             route == null ? List.of() : route.lines().toList());
                 })
                 .optional();
@@ -80,31 +79,38 @@ class DailyRepository {
         }
     }
 
-    /** Only the first finish counts. */
-    void finish(int number, UUID player, OffsetDateTime now, boolean gaveUp, List<String> route) {
+    /**
+     * Only the first finish counts.
+     *
+     * @param score null if the player gave up
+     */
+    void finish(int number, UUID player, OffsetDateTime now, int seconds, Score score, List<String> route) {
         db.sql("""
-                        update daily_play set finished_at = ?, gave_up = ?, clicks = ?, route = ?
+                        update daily_play
+                        set finished_at = ?, gave_up = ?, clicks = ?, seconds = ?, score = ?, route = ?
                         where puzzle_number = ? and player = ? and finished_at is null""")
-                .param(now).param(gaveUp).param(route.size() - 1).param(String.join("\n", route))
-                .param(number).param(player)
+                .param(now).param(score == null).param(route.size() - 1).param(seconds)
+                .param(5, score == null ? null : score.total(), Types.INTEGER)
+                .param(String.join("\n", route)).param(number).param(player)
                 .update();
     }
 
-    Standing.Totals totals(int number) {
-        TreeMap<Integer, Integer> byClicks = new TreeMap<>();
-        int[] gaveUp = {0};
-        db.sql("""
-                        select gave_up, clicks, count(*) from daily_play
-                        where puzzle_number = ? and finished_at is not null
-                        group by gave_up, clicks""")
-                .param(number)
-                .query(row -> {
-                    if (row.getBoolean(1)) {
-                        gaveUp[0] += row.getInt(3);
-                    } else {
-                        byClicks.put(row.getInt(2), row.getInt(3));
-                    }
-                });
-        return new Standing.Totals(gaveUp[0], byClicks);
+    Standing.Totals totals(int number, int score) {
+        return db.sql("""
+                        select count(*) as players,
+                               count(score) as made,
+                               sum(case when score is null or score < ? then 1 else 0 end) as worse,
+                               avg(score) as average_score,
+                               stddev_pop(score) as spread,
+                               avg(case when score is not null then clicks end) as average_clicks,
+                               avg(case when score is not null then seconds end) as average_seconds
+                        from daily_play
+                        where puzzle_number = ? and finished_at is not null""")
+                .param(score).param(number)
+                .query((row, i) -> new Standing.Totals(
+                        row.getInt("players"), row.getInt("made"), row.getInt("worse"),
+                        row.getDouble("average_score"), row.getDouble("spread"),
+                        row.getDouble("average_clicks"), row.getDouble("average_seconds")))
+                .single();
     }
 }

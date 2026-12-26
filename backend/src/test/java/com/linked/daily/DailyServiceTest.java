@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 import com.linked.wiki.Article;
 import com.linked.wiki.Topic;
 import com.linked.wiki.WikiClient;
+import java.time.OffsetDateTime;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -88,10 +89,32 @@ class DailyServiceTest {
         assertThat(mine.players()).isEqualTo(5);
         assertThat(mine.playersGaveUp()).isEqualTo(2);
         assertThat(mine.beat()).isEqualTo(75);
-        assertThat(mine.tied()).isZero();
-        assertThat(mine.average()).isEqualTo(3.0);
-        assertThat(mine.counts()).containsExactly(
-                new Standing.Count(2, 1), new Standing.Count(3, 1), new Standing.Count(4, 1));
+        assertThat(mine.averageClicks()).isEqualTo(3.0);
+        assertThat(mine.averageScore()).isBetween(700.0, 900.0);
+        assertThat(mine.spread()).isPositive();
+    }
+
+    @Test
+    void slowerTimeScoresLess() {
+        UUID slow = UUID.randomUUID();
+        daily.start(number, slow);
+        db.sql("update daily_play set started_at = ?").param(OffsetDateTime.now().minusMinutes(3)).update();
+        Standing slowResult = daily.finish(number, slow, List.of("A", "Target redirect"), false);
+        Standing fast = play(false, "A", "Target redirect");
+
+        assertThat(slowResult.clickPoints()).isEqualTo(510);
+        assertThat(slowResult.timePoints()).isBetween(195, 200);
+        assertThat(fast.score()).isGreaterThan(slowResult.score());
+        assertThat(fast.beat()).isEqualTo(100);
+    }
+
+    @Test
+    void givingUpHasNoScore() {
+        Standing result = play(true, "A");
+
+        assertThat(result.score()).isNull();
+        assertThat(result.averageScore()).isNull();
+        assertThat(result.playersGaveUp()).isEqualTo(1);
     }
 
     @Test

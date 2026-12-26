@@ -35,7 +35,7 @@ export default function Home({ mode, onMode, onPractice, onPlayDaily, onReview }
             {tab('practice', 'Practice')}
           </nav>
           <p className="basis-full text-balance md:ml-auto md:max-w-md md:basis-0 md:grow">
-            Get from one Wikipedia topic to the other using only the links in each article. Fewest clicks wins.
+            Get from one Wikipedia topic to the other using only the links in each article. Fewer clicks and a faster time score higher.
           </p>
         </header>
         {mode === 'daily' ? (

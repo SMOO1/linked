@@ -25,14 +25,20 @@ export interface Standing {
   clicks: number
   seconds: number
   route: string[]
+  /** Null if you gave up, along with both parts of it. */
+  score: number | null
+  clickPoints: number | null
+  timePoints: number | null
   /** Everyone who finished or gave up, including you. */
   players: number
   playersGaveUp: number
   /** Percent of other players you beat. Null if you gave up or nobody else has finished. */
   beat: number | null
-  tied: number
-  average: number | null
-  counts: { clicks: number; players: number }[]
+  /** The averages and spread cover only players who made it. */
+  averageScore: number | null
+  spread: number
+  averageClicks: number | null
+  averageSeconds: number | null
 }
 
 export interface Daily extends Challenge {

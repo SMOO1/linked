@@ -1,6 +1,6 @@
 # linked
 
-You get two Wikipedia topics. Starting from the first, reach the second by clicking only the links inside each article. Fewest clicks wins. Articles open inside the game, so you never visit wikipedia.org.
+You get two Wikipedia topics. Starting from the first, reach the second by clicking only the links inside each article. Fewer clicks and a faster time score higher. Articles open inside the game, so you never visit wikipedia.org.
 
 Everyone gets the same pair each day, with one attempt. When you finish, you see how you did against everyone else who played.
 
@@ -16,6 +16,7 @@ Open http://localhost:3000. To use another port, run `PORT=8000 docker compose u
 
 ## Rules
 
+- You score up to 1,000 points: 600 for clicks and 400 for time. Each extra click takes 15% off the click points, and every three minutes halves the time points.
 - Every article you open is one click. Going back is also a click.
 - Reference lists, navigation boxes, sidebars and external links are removed, so only links in the article itself count.
 - A page that fails to load doesn't count.

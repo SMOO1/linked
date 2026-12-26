@@ -1,4 +1,5 @@
 import type { Challenge, Move } from './api'
+import { scoreOf, total } from './score'
 
 export interface Game extends Challenge {
   /** The puzzle number, or null for a practice game. */
@@ -73,6 +74,8 @@ export function formatTime(ms: number) {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
 
+export const secondsOf = (game: Game) => Math.floor(((game.endedAt ?? game.startedAt) - game.startedAt) / 1000)
+
 export const countClicks = (n: number) => `${n} ${n === 1 ? 'click' : 'clicks'}`
 
 export function challengeUrl({ start, target }: Challenge) {
@@ -112,9 +115,10 @@ export function loadDaily(number: number) {
   return game?.daily === number ? game : null
 }
 
-const bestKey = (c: Challenge) => `linked:best:${JSON.stringify([c.start.title, c.target.title])}`
+const bestKey = (c: Challenge) => `linked:best-score:${JSON.stringify([c.start.title, c.target.title])}`
 export const loadBest = (c: Challenge) => read<number>(local, bestKey(c))
 export function saveBest(game: Game) {
   const best = loadBest(game)
-  if (best === null || clicks(game) < best) write(local, bestKey(game), clicks(game))
+  const score = total(scoreOf(clicks(game), secondsOf(game)))
+  if (best === null || score > best) write(local, bestKey(game), score)
 }

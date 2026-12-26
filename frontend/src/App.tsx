@@ -3,7 +3,7 @@ import { api, type Challenge, type Daily } from './api'
 import Home, { type Mode } from './components/Home'
 import Play from './components/Play'
 import Result, { type Outcome } from './components/Result'
-import { loadDaily, loadGame, reduce, saveBest, saveGame, type Game } from './game'
+import { loadDaily, loadGame, reduce, saveBest, saveGame, secondsOf, type Game } from './game'
 
 /** Shared practice links look like /?from=Banana&to=Moon */
 const isShared = () => new URLSearchParams(window.location.search).has('from')
@@ -13,7 +13,7 @@ const outcomeOf = (game: Game): Outcome => ({
   target: game.target,
   won: game.status === 'won',
   route: game.path,
-  seconds: ((game.endedAt ?? game.startedAt) - game.startedAt) / 1000,
+  seconds: secondsOf(game),
   daily: game.daily ? { number: game.daily, moves: game.moves, standing: null } : null,
 })
 
