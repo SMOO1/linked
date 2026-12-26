@@ -15,8 +15,8 @@ jobs:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
@@ -29,8 +29,8 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -43,9 +43,14 @@ jobs:
   docker:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: python3 scripts/check_topics.py
       - run: docker compose up --build --detach --wait --wait-timeout 180
-      - run: scripts/smoke_test.sh
+      - run: scripts/smoke_test.sh | tee smoke.log
+        shell: bash
+      # Annotations show the cause on the run's summary page.
       - if: failure()
-        run: docker compose logs
+        run: |
+          docker compose logs
+          tail -n 3 smoke.log 2>/dev/null | sed 's/^/::error::/'
+          docker compose logs app --no-log-prefix 2>/dev/null | grep -E 'ERROR|Caused by' | tail -n 5 | cut -c1-600 | sed 's/^/::error::/'
